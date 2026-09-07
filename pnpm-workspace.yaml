@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - fastify@5.12.0
