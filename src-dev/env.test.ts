@@ -4,11 +4,9 @@ import path from 'path';
 import { missingRequiredEnvKeys, buildEnvConfig } from './env.js';
 
 const REQUIRED_ENV: Record<string, string> = {
-  db_manager_name: 'user',
-  db_password: 'pass',
-  db_name: 'music_db',
-  public_path: './public',
-  songs_path: './public/songs',
+  DATABASE_URL: 'postgres://user:pass@localhost:5432/music_db',
+  PUBLIC_BASE_URL: 'https://example.com/',
+  ASSETS_PATH: './assets/music',
 };
 
 describe('missingRequiredEnvKeys', () => {
@@ -26,8 +24,8 @@ describe('missingRequiredEnvKeys', () => {
 
   it('lists all required keys when env is empty', () => {
     const missing = missingRequiredEnvKeys();
-    assert.equal(missing.length, 5);
-    assert.ok(missing.includes('db_name'));
+    assert.equal(missing.length, 3);
+    assert.ok(missing.includes('ASSETS_PATH'));
   });
 
   it('returns empty when all required keys are set', () => {
@@ -36,8 +34,8 @@ describe('missingRequiredEnvKeys', () => {
   });
 
   it('treats whitespace-only values as missing', () => {
-    Object.assign(process.env, { ...REQUIRED_ENV, db_name: '   ' });
-    assert.ok(missingRequiredEnvKeys().includes('db_name'));
+    Object.assign(process.env, { ...REQUIRED_ENV, DATABASE_URL: '   ' });
+    assert.ok(missingRequiredEnvKeys().includes('DATABASE_URL'));
   });
 });
 
@@ -52,11 +50,13 @@ describe('buildEnvConfig', () => {
     process.env = { ...original };
   });
 
-  it('resolves public_path and songs_path to absolute paths', () => {
+  it('resolves ASSETS_PATH and strips trailing slash on PUBLIC_BASE_URL', () => {
     const config = buildEnvConfig();
-    assert.ok(path.isAbsolute(config.public_path));
-    assert.ok(path.isAbsolute(config.songs_path));
-    assert.equal(config.db_manager_name, 'user');
-    assert.equal(config.db_name, 'music_db');
+    assert.ok(path.isAbsolute(config.assets_path));
+    assert.equal(
+      config.database_url,
+      'postgres://user:pass@localhost:5432/music_db',
+    );
+    assert.equal(config.public_base_url, 'https://example.com');
   });
 });

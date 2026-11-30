@@ -15,19 +15,16 @@
 | `.env` | **开发** | `pnpm run dev:start`（`--env-file=.env`） |
 | `.env.production` | **生产** | `pnpm start`（`--env-file=.env.production`） |
 
-两个文件均在**项目根目录**，格式相同，均需填写以下五项（路径可相对 cwd，如 `./public`）：
+两个文件均在**项目根目录**，格式与 Axum 版对齐：
 
 ```env
-db_manager_name = 数据库用户名
-db_password = 数据库密码
-db_name = 数据库名
-public_path = ./public
-songs_path = ./public/songs
+PORT=3000
+DATABASE_URL=postgres://username:password@localhost:5432/database_name
+PUBLIC_BASE_URL=https://example.com
+ASSETS_PATH=./assets/music
 ```
 
-可选：`PORT`、`LOG_LEVEL`、`db_host`（默认 `127.0.0.1`）、`db_port`（默认 `5432`）。
-
-生产环境（`.env.production`）建议增加：
+可选：`LOG_LEVEL`。生产环境（`.env.production`）建议增加：
 
 ```env
 NODE_ENV=production
@@ -70,13 +67,9 @@ pm2 start ecosystem.config.json
 
 | 变量 | 必填 | 说明 |
 |------|------|------|
-| `db_manager_name` | 是 | 数据库用户名 |
-| `db_password` | 是 | 数据库密码 |
-| `db_name` | 是 | 数据库名 |
-| `public_path` | 是 | 静态资源目录（如 `./public`） |
-| `songs_path` | 是 | 歌词目录（如 `./public/songs`） |
-| `db_host` | 否 | PostgreSQL 主机，默认 `127.0.0.1` |
-| `db_port` | 否 | PostgreSQL 端口，默认 `5432` |
+| `DATABASE_URL` | 是 | PostgreSQL 连接串 |
+| `PUBLIC_BASE_URL` | 是 | 对外 origin，用于拼绝对 `mp3_url` / `cover_url` |
+| `ASSETS_PATH` | 是 | 媒体目录（相对 cwd 或绝对路径，如 `./assets/music`） |
 | `PORT` | 否 | 监听端口，默认 `3000` |
 | `LOG_LEVEL` | 否 | 日志级别，默认 `info` |
 | `NODE_ENV` | 生产建议 | 设为 `production` 时启用文件日志 |
@@ -85,40 +78,28 @@ pm2 start ecosystem.config.json
 
 > 💡 数据库表结构示例（PostgreSQL）见根目录 [`clx_music_example.sql`](./clx_music_example.sql)。
 
-路径经 `path.resolve` 后交给 `@fastify/static`。请在项目根启动（PM2 的 `cwd` 为项目根）。
+`ASSETS_PATH` 经解析后挂到 `/clx/media`。请在项目根启动（PM2 的 `cwd` 为项目根）。
 
 ## 静态资源目录
 
 | 路径 | 用途 |
 |------|------|
-| `public/` | 静态站点根目录 |
-| `public/songs/{id}/` | v2/v3 歌词 API 读取 `music.lrc` |
-| `public/clx_musics/` | 旧版静态目录（仅静态访问，API 不使用） |
+| `assets/music/{id}/music.mp3` | 音频，对外 `/clx/media/{id}/music.mp3` |
+| `assets/music/{id}/music.jpg` | 封面，对外 `/clx/media/{id}/music.jpg` |
+| `assets/music/{id}/music.lrc` | 歌词，仅由 `GET …/lyrics` 读取 |
 
 ## API 概览
 
-| 版本 | 前缀 | 说明 |
-|------|------|------|
-| v1 | `/musics` | 兼容旧客户端（维护模式，不建议新接入） |
-| v2 | `/v2/songs` | 列表、notation、歌词（原始 JSON / 文本） |
-| v3 | `/v3/music`、`/v3/app` | 统一 `{ data, message }` 响应 |
-| 旧版应用 | `/app` | 客户端版本信息（裸 JSON，兼容用；新接入请用 `/v3/app`） |
-| 运维 | `GET /health` | 探活：DB 正常 `200 { "status": "ok" }`，否则 `503` |
+对外唯一前缀：`/clx`。
 
-### v2 示例
+- `GET /clx/music` — 歌曲列表（含绝对 `mp3_url` / `cover_url`）
+- `GET /clx/music/:id/notation` — 字母谱
+- `GET /clx/music/:id/lyrics` — 歌词
+- `GET /clx/app` — 软件版本信息
+- `GET /clx/health` — 探活：DB 正常 `200 { "status": "ok" }`，否则 `503`
 
-- `GET /v2/songs` — 歌曲列表
-- `GET /v2/songs/:id/notation` — 字母谱
-- `GET /v2/songs/:id/lyrics` — 歌词（`.lrc` 文件）
-
-### v3 示例
-
-- `GET /v3/music` — 歌曲列表
-- `GET /v3/music/:id/notation` — 字母谱
-- `GET /v3/music/:id/lyrics` — 歌词
-- `GET /v3/app` — 软件版本信息
-
-错误响应（v2/v3 及全局）：`{ "message": "...", "data": null }`。
+成功：`{ "data": ..., "message": "..." }`  
+失败：`{ "error": "..." }`
 
 ## 数据库表（参考）
 

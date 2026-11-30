@@ -4,15 +4,37 @@ import type { FastifyInstance } from 'fastify';
 import { HttpError } from '#errors.js';
 import { parseSongId } from '#utils/song-id.js';
 
-export type MusicRow = Record<string, unknown>;
+export type MusicItem = {
+  id: number;
+  name: string;
+  author: string;
+  mp3_url: string;
+  cover_url: string;
+};
+
+type MusicRow = {
+  id: number | string;
+  name: string;
+  author: string;
+};
 
 export async function listMusic(
   fastify: FastifyInstance,
-): Promise<MusicRow[]> {
+): Promise<MusicItem[]> {
   const { rows } = await fastify.pg.query<MusicRow>(
-    'SELECT * FROM music ORDER BY id',
+    'SELECT id, name, author FROM music ORDER BY id',
   );
-  return rows;
+  const base = fastify.env.public_base_url;
+  return rows.map((row: MusicRow) => {
+    const id = Number(row.id);
+    return {
+      id,
+      name: row.name,
+      author: row.author,
+      mp3_url: `${base}/clx/media/${id}/music.mp3`,
+      cover_url: `${base}/clx/media/${id}/music.jpg`,
+    };
+  });
 }
 
 export async function getNotation(
@@ -33,11 +55,11 @@ export async function getNotation(
 }
 
 export async function getLyrics(
-  songsPath: string,
+  assetsPath: string,
   rawId: string,
 ): Promise<string> {
   const id = parseSongId(rawId);
-  const base = path.resolve(songsPath);
+  const base = path.resolve(assetsPath);
   const filePath = path.resolve(base, id, 'music.lrc');
 
   if (filePath !== base && !filePath.startsWith(base + path.sep)) {

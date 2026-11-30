@@ -11,7 +11,7 @@ describe('getErrorStatusCode', () => {
     assert.equal(getErrorStatusCode(new HttpError(404, 'x')), 404);
   });
 
-  it('reads legacy status and statusCode fields', () => {
+  it('reads status and statusCode fields', () => {
     assert.equal(getErrorStatusCode({ statusCode: 400 }), 400);
     assert.equal(getErrorStatusCode({ status: 404 }), 404);
   });

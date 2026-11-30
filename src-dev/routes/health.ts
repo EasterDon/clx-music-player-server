@@ -8,7 +8,7 @@ const router: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     } catch {
       return reply.status(503).send({
         status: 'unhealthy',
-        message: 'database unavailable',
+        error: 'database unavailable',
       });
     }
   });

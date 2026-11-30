@@ -8,9 +8,7 @@ import {
 } from '#utils/logger.js';
 import { setupDatabase } from './db/db.js';
 
-import health_router from '#routes/health.js';
-import legacy_router from '#routes/legacy/index.js';
-import v3_router from '#routes/v3/index.js';
+import clx_router from '#routes/clx/index.js';
 
 const env = validateEnv();
 
@@ -22,14 +20,12 @@ await setupDatabase(fastify);
 
 fastify.decorate('env', env);
 
-await fastify.register(health_router);
 await fastify.register(fastifyStatic, {
-  root: env.public_path,
-  prefix: '/',
+  root: env.assets_path,
+  prefix: '/clx/media/',
 });
-await fastify.register(legacy_router);
-await fastify.register(v3_router, {
-  prefix: '/v3',
+await fastify.register(clx_router, {
+  prefix: '/clx',
 });
 
 fastify.setErrorHandler((err, _request, reply) => {
@@ -41,8 +37,7 @@ fastify.setErrorHandler((err, _request, reply) => {
   }
 
   return reply.status(statusCode).send({
-    message,
-    data: null,
+    error: message,
   });
 });
 
@@ -52,7 +47,7 @@ const start = async () => {
       port: Number(process.env.PORT) || 3000,
       host: '0.0.0.0',
     });
-    fastify.log.info(`服务已启动，静态目录: ${env.public_path}`);
+    fastify.log.info(`服务已启动，静态目录: ${env.assets_path}`);
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);

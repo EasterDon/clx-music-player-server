@@ -15,5 +15,5 @@
     "types": ["node"]
   },
   "include": ["src-dev"],
-  "exclude": ["node_modules", "src", "public"]
+  "exclude": ["node_modules", "src", "assets"]
 }
