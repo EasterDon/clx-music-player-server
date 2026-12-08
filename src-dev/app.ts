@@ -20,14 +20,7 @@ await setupDatabase(fastify);
 
 fastify.decorate('env', env);
 
-await fastify.register(fastifyStatic, {
-  root: env.assets_path,
-  prefix: '/clx/media/',
-});
-await fastify.register(clx_router, {
-  prefix: '/clx',
-});
-
+// 须在 register 路由之前挂上，避免封装上下文仍走 Fastify 默认错误体
 fastify.setErrorHandler((err, _request, reply) => {
   const statusCode = getErrorStatusCode(err);
   const message = getErrorMessage(err);
@@ -36,9 +29,17 @@ fastify.setErrorHandler((err, _request, reply) => {
     fastify.log.error(err);
   }
 
-  return reply.status(statusCode).send({
+  void reply.status(statusCode).send({
     error: message,
   });
+});
+
+await fastify.register(fastifyStatic, {
+  root: env.assets_path,
+  prefix: '/clx/media/',
+});
+await fastify.register(clx_router, {
+  prefix: '/clx',
 });
 
 const start = async () => {

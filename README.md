@@ -92,7 +92,7 @@ pm2 start ecosystem.config.json
 
 对外唯一前缀：`/clx`。
 
-- `GET /clx/music` — 歌曲列表（含绝对 `mp3_url` / `cover_url`）
+- `GET /clx/music?page&page_size&q` — 歌曲分页列表（含绝对 `mp3_url` / `cover_url`；`q` 搜曲名/作者）
 - `GET /clx/music/:id/notation` — 字母谱
 - `GET /clx/music/:id/lyrics` — 歌词
 - `GET /clx/app` — 软件版本信息
