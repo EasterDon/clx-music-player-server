@@ -47,9 +47,9 @@ function normalizeListOptions(opts: ListMusicOptions = {}): {
     throw new HttpError(400, 'page 必须为正整数');
   }
   if (
-    !Number.isFinite(page_size) ||
-    page_size < 1 ||
-    page_size > MAX_PAGE_SIZE
+    !Number.isFinite(page_size)
+    || page_size < 1
+    || page_size > MAX_PAGE_SIZE
   ) {
     throw new HttpError(400, `page_size 须为 1–${MAX_PAGE_SIZE}`);
   }
