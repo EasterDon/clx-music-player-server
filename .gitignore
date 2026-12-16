@@ -8,9 +8,9 @@ fastify/dist
 axum/target
 axum/.sqlx/
 
-# Env & editor
+# Env & editor（仓库根共用 .env）
+.env
 **/.env
-**/.env.production
 **/.vscode/*
 **/*.code-workspace
 

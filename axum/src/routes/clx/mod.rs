@@ -7,12 +7,21 @@ use axum::{
     routing::get,
 };
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 #[derive(Serialize)]
 struct ApiResponse<T> {
     data: T,
     message: String,
+}
+
+/// 与 Fastify `parseSongId` 对齐：十进制数字，失败返回 `{ error: "无效的歌曲 ID" }`。
+fn parse_music_id(raw: &str) -> Result<u64, AppError> {
+    if raw.is_empty() || !raw.chars().all(|c| c.is_ascii_digit()) {
+        return Err(AppError::BadRequest("无效的歌曲 ID".into()));
+    }
+    raw.parse::<u64>()
+        .map_err(|_| AppError::BadRequest("无效的歌曲 ID".into()))
 }
 
 async fn get_music_list(
@@ -27,9 +36,10 @@ async fn get_music_list(
 }
 
 async fn get_notes(
-    Path(music_id): Path<u64>,
+    Path(music_id): Path<String>,
     State(state): State<AppState>,
 ) -> Result<Json<ApiResponse<Vec<crate::service::Note>>>, AppError> {
+    let music_id = parse_music_id(&music_id)?;
     let notes = DbService::get_notes(&state, music_id).await?;
     Ok(Json(ApiResponse {
         data: notes,
@@ -38,9 +48,10 @@ async fn get_notes(
 }
 
 async fn get_lyrics(
-    Path(music_id): Path<u64>,
+    Path(music_id): Path<String>,
     State(state): State<AppState>,
 ) -> Result<Json<ApiResponse<String>>, AppError> {
+    let music_id = parse_music_id(&music_id)?;
     let lyrics = DbService::get_lyrics(&state, music_id).await?;
     Ok(Json(ApiResponse {
         data: lyrics,

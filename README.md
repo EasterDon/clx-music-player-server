@@ -2,34 +2,42 @@
 
 同一套 `/clx` API 的双实现仓库：**Fastify（Node）** 与 **Axum（Rust）**。
 
-对外契约以根目录 [`openapi/openapi.yaml`](./openapi/openapi.yaml) 为准；表结构与示例媒体见 [`shared/`](./shared/)。
+- 契约：[`openapi/openapi.yaml`](./openapi/openapi.yaml)
+- 表结构 / 媒体：[`shared/`](./shared/)
+- 环境变量模板：仓库根 [`.env.example`](./.env.example)
 
 ## 目录
 
 ```text
 .
-├── openapi/openapi.yaml     # 前后端共用契约（唯一源）
+├── openapi/openapi.yaml      # 前后端共用契约（唯一源）
 ├── shared/
-│   ├── sql/                 # PostgreSQL 示例脚本
-│   └── assets/music/        # 媒体与歌词（挂载为 /clx/media）
-├── fastify/                 # Node.js + Fastify 实现
-└── axum/                    # Rust + Axum 实现
+│   ├── sql/                  # PostgreSQL 示例脚本
+│   └── assets/music/         # 媒体与歌词（挂载为 /clx/media）
+├── .env.example              # 环境变量模板（两套实现共用）
+├── fastify/                  # Node.js + Fastify
+└── axum/                     # Rust + Axum
 ```
 
-## 环境变量（两套实现相同）
+## 环境变量（共用）
 
-在对应实现目录下配置 `.env`（开发）或 `.env.production`（Fastify 生产）：
+在**仓库根目录**配置 `.env`（Fastify 与 Axum 共用）：
+
+```bash
+cp .env.example .env
+```
 
 | 变量 | 必填 | 说明 |
 |------|------|------|
 | `DATABASE_URL` | 是 | PostgreSQL 连接串 |
 | `PUBLIC_BASE_URL` | 是 | 对外 origin，用于拼绝对 `mp3_url` / `cover_url` |
-| `ASSETS_PATH` | 是 | 媒体目录；建议 `../shared/assets/music` |
+| `ASSETS_PATH` | 是 | 媒体目录；相对 `fastify/` 或 `axum/`，默认 `../shared/assets/music` |
 | `PORT` | 否 | 默认 `3000` |
 | `LOG_LEVEL` | 否 | 日志级别（Fastify） |
 | `NODE_ENV` / `LOG_TO_FILE` / `LOG_DIR` | 否 | Fastify 文件日志相关 |
 
-示例见 `fastify/.env.example`、`axum/.env.example`。
+Fastify：`--env-file=../.env`（`dev:start` / `start` 相同）。  
+Axum：优先加载 `../.env`，不存在时再读当前目录 `.env`。
 
 初始化数据库：
 
@@ -39,25 +47,43 @@ psql -U 用户名 -d 数据库名 -f shared/sql/clx_music_example.sql
 
 ## Fastify
 
+环境要求：Node.js 20+、pnpm、PostgreSQL。
+
 ```bash
 cd fastify
 pnpm install
-# 编辑 .env
 pnpm run build
-pnpm run dev:start   # 或 pnpm start（生产）
+pnpm run dev:start   # 读仓库根 .env
+pnpm start           # 生产同样读仓库根 .env
 pnpm test
 pnpm lint
 ```
 
-PM2：`ecosystem.config.json` 的 `cwd` 须指向本仓库的 `fastify/` 目录。
+开发可分两个终端：
+
+```bash
+pnpm run dev:build   # TypeScript 监听编译 → src/
+pnpm run dev:start
+```
+
+PM2：`ecosystem.config.json` 的 `cwd` 须为 `fastify/` 的绝对路径；环境文件为仓库根 `.env`。
+
+启用文件日志后写入 `LOG_DIR`（默认相对 `fastify/` 的 `./logs`），按日分文件；每月 1 日将上月日志打包为 `archives/YYYY-MM.tar.gz`。
 
 ## Axum
 
+环境要求：Rust、PostgreSQL；改 SQL 时建议安装 [sqlx-cli](https://github.com/launchbadge/sqlx/tree/main/sqlx-cli)。
+
 ```bash
 cd axum
-# 编辑 .env
-cargo run
-# 修改 SQL 后：
+cargo run            # 读仓库根 ../.env
+```
+
+修改 SQL 查询后：
+
+```bash
+# sqlx-cli 默认读当前目录 .env；可临时导出根目录变量：
+set -a && source ../.env && set +a
 cargo sqlx prepare
 ```
 

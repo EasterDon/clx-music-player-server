@@ -2,7 +2,7 @@ mod app;
 mod music;
 
 pub use app::AppInfo;
-pub use music::{Music, MusicListPage, MusicListQuery, Note};
+pub use music::{MusicListPage, MusicListQuery, Note};
 
 use sqlx::postgres::PgPool;
 use std::path::PathBuf;

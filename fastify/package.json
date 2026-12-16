@@ -6,9 +6,9 @@
   "type": "module",
   "scripts": {
     "dev:build": "tsc --watch",
-    "dev:start": "node --watch --env-file=.env src/app.js",
+    "dev:start": "node --watch --env-file=../.env src/app.js",
     "build": "tsc",
-    "start": "node --env-file=.env.production src/app.js",
+    "start": "node --env-file=../.env src/app.js",
     "test": "pnpm run build && node --test \"src/**/*.test.js\"",
     "lint": "eslint src-dev",
     "lint:fix": "eslint src-dev --fix"

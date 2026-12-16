@@ -3,20 +3,27 @@ use dotenvy::dotenv;
 use std::path::PathBuf;
 use tokio::net::TcpListener;
 
+/// 优先加载仓库根目录 `../.env`（与 Fastify 共用），否则回退到当前目录 `.env`。
+fn load_dotenv() {
+    if dotenvy::from_filename("../.env").is_ok() {
+        return;
+    }
+    dotenv().ok();
+}
+
 #[tokio::main]
 async fn main() {
-    dotenv().ok();
+    load_dotenv();
 
     let port = std::env::var("PORT")
-        .expect("请在.env文件中设置端口号")
+        .expect("请在仓库根 .env 中设置端口号")
         .parse::<u16>()
-        .expect("请确保.env文件中的PORT为合法端口号");
-    let database_url = std::env::var("DATABASE_URL").expect("请在.env文件中设置数据库地址");
+        .expect("请确保 .env 中的 PORT 为合法端口号");
+    let database_url = std::env::var("DATABASE_URL").expect("请在仓库根 .env 中设置数据库地址");
     let public_base_url =
-        std::env::var("PUBLIC_BASE_URL").expect("请在.env文件中设置 PUBLIC_BASE_URL");
-    let assets_path = PathBuf::from(
-        std::env::var("ASSETS_PATH").expect("请在.env文件中设置 ASSETS_PATH"),
-    );
+        std::env::var("PUBLIC_BASE_URL").expect("请在仓库根 .env 中设置 PUBLIC_BASE_URL");
+    let assets_path =
+        PathBuf::from(std::env::var("ASSETS_PATH").expect("请在仓库根 .env 中设置 ASSETS_PATH"));
 
     let state = connect_db(&database_url, public_base_url, assets_path)
         .await
