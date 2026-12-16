@@ -4,7 +4,7 @@
       "name": "clx-music-player-server",
       "script": "pnpm",
       "args": "start",
-      "cwd": "/var/www/clx-music-player-server",
+      "cwd": "/var/www/clx-music-player-server/fastify",
       "autorestart": true,
       "watch": false
     }

@@ -1,14 +1,19 @@
+# Node (fastify)
 **/pnpm-debug.log*
-
 **/node_modules
-**/dist
-**/src
+fastify/src
+fastify/dist
 
+# Rust (axum)
+axum/target
+axum/.sqlx/
+
+# Env & editor
+**/.env
+**/.env.production
 **/.vscode/*
 **/*.code-workspace
 
-**/.env
-**/.env.production
-
+# Misc
 change.md
 .DS_Store
