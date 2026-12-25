@@ -21,7 +21,7 @@ importers:
         specifier: ^10.4.0
         version: 10.4.0
       tar:
-        specifier: 8.2.1
+        specifier: ^8.2.1
         version: 8.2.1
     devDependencies:
       '@eslint/js':

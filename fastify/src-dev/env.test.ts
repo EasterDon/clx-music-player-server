@@ -23,9 +23,11 @@ describe('missingRequiredEnvKeys', () => {
   });
 
   it('lists all required keys when env is empty', () => {
-    const missing = missingRequiredEnvKeys();
-    assert.equal(missing.length, 3);
-    assert.ok(missing.includes('ASSETS_PATH'));
+    assert.deepEqual(missingRequiredEnvKeys(), [
+      'DATABASE_URL',
+      'PUBLIC_BASE_URL',
+      'ASSETS_PATH',
+    ]);
   });
 
   it('returns empty when all required keys are set', () => {
@@ -35,7 +37,7 @@ describe('missingRequiredEnvKeys', () => {
 
   it('treats whitespace-only values as missing', () => {
     Object.assign(process.env, { ...REQUIRED_ENV, DATABASE_URL: '   ' });
-    assert.ok(missingRequiredEnvKeys().includes('DATABASE_URL'));
+    assert.deepEqual(missingRequiredEnvKeys(), ['DATABASE_URL']);
   });
 });
 

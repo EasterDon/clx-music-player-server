@@ -90,3 +90,39 @@ pub fn router() -> Router<AppState> {
         .route("/app", get(get_app_information))
         .route("/health", get(health))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::parse_music_id;
+    use crate::error::AppError;
+
+    #[test]
+    fn parse_music_id_accepts_decimal_digits() {
+        assert_eq!(parse_music_id("1").expect("1"), 1);
+        assert_eq!(parse_music_id("42").expect("42"), 42);
+        assert_eq!(
+            parse_music_id("18446744073709551615").expect("u64 max"),
+            u64::MAX
+        );
+    }
+
+    #[test]
+    fn parse_music_id_rejects_empty_and_non_digits() {
+        for raw in ["", "abc", "../1", "1/2", "1.5", "-1", " 1"] {
+            let err = parse_music_id(raw).expect_err(raw);
+            match err {
+                AppError::BadRequest(msg) => assert_eq!(msg, "无效的歌曲 ID"),
+                other => panic!("expected BadRequest for {raw:?}, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn parse_music_id_rejects_overflow() {
+        let err = parse_music_id("18446744073709551616").expect_err("overflow");
+        match err {
+            AppError::BadRequest(msg) => assert_eq!(msg, "无效的歌曲 ID"),
+            other => panic!("expected BadRequest, got {other:?}"),
+        }
+    }
+}

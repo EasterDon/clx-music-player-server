@@ -13,7 +13,9 @@
 ├── openapi/openapi.yaml      # 前后端共用契约（唯一源）
 ├── shared/
 │   ├── sql/                  # PostgreSQL 示例脚本
-│   └── assets/music/         # 媒体与歌词（挂载为 /clx/media）
+│   ├── assets/music/         # 媒体与歌词（挂载为 /clx/media）
+│   └── parity/http-cases.json # Fastify↔Axum 离线 HTTP 对拍用例
+├── .github/workflows/test.yml
 ├── .env.example              # 环境变量模板（两套实现共用）
 ├── fastify/                  # Node.js + Fastify
 └── axum/                     # Rust + Axum
@@ -55,9 +57,11 @@ pnpm install
 pnpm run build
 pnpm run dev:start   # 读仓库根 .env
 pnpm start           # 生产同样读仓库根 .env
-pnpm test
+pnpm test            # 含 inject 与 shared/parity 离线对拍
 pnpm lint
 ```
+
+GitHub Actions：[`.github/workflows/test.yml`](./.github/workflows/test.yml) 在 push/PR 时分别跑 `fastify` 的 `pnpm test` 与 `axum` 的 `cargo test`（不启 Postgres）。
 
 开发可分两个终端：
 
@@ -76,6 +80,7 @@ PM2：`ecosystem.config.json` 的 `cwd` 须为 `fastify/` 的绝对路径；环�
 
 ```bash
 cd axum
+cargo test           # 含 oneshot 与 shared/parity 离线对拍
 cargo run            # 读仓库根 ../.env
 ```
 

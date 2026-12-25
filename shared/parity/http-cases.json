@@ -1,0 +1,125 @@
+{
+  "$comment": "Offline Fastify↔Axum HTTP parity cases (no live Postgres). Runners: fastify/src-dev/routes/parity.inject.test.ts, axum/src/parity_tests.rs. Known message diffs use json_by_impl.",
+  "public_base_url": "https://example.com",
+  "cases": [
+    {
+      "id": "health_unavailable",
+      "method": "GET",
+      "path": "/clx/health",
+      "given": { "db": "unavailable" },
+      "expect": {
+        "status": 503,
+        "json": {
+          "status": "unhealthy",
+          "error": "database unavailable"
+        }
+      }
+    },
+    {
+      "id": "music_page_zero",
+      "method": "GET",
+      "path": "/clx/music?page=0",
+      "given": { "db": "unused" },
+      "expect": {
+        "status": 400,
+        "json": { "error": "page 必须为正整数" }
+      }
+    },
+    {
+      "id": "music_page_size_101",
+      "method": "GET",
+      "path": "/clx/music?page_size=101",
+      "given": { "db": "unused" },
+      "expect": {
+        "status": 400,
+        "json": { "error": "page_size 须为 1–100" }
+      }
+    },
+    {
+      "id": "lyrics_invalid_id",
+      "method": "GET",
+      "path": "/clx/music/abc/lyrics",
+      "given": { "db": "unused" },
+      "expect": {
+        "status": 400,
+        "json": { "error": "无效的歌曲 ID" }
+      }
+    },
+    {
+      "id": "notation_invalid_id",
+      "method": "GET",
+      "path": "/clx/music/1a2/notation",
+      "given": { "db": "unused" },
+      "expect": {
+        "status": 400,
+        "json": { "error": "无效的歌曲 ID" }
+      }
+    },
+    {
+      "id": "lyrics_missing",
+      "method": "GET",
+      "path": "/clx/music/99/lyrics",
+      "given": { "db": "unused", "assets": "empty" },
+      "expect": {
+        "status": 404,
+        "json_by_impl": {
+          "fastify": { "error": "歌词文件不存在" },
+          "axum": { "error": "not found" }
+        }
+      }
+    },
+    {
+      "id": "lyrics_ok",
+      "method": "GET",
+      "path": "/clx/music/1/lyrics",
+      "given": {
+        "db": "unused",
+        "assets": {
+          "files": [
+            { "path": "1/music.lrc", "text": "[00:01.00]parity" }
+          ]
+        }
+      },
+      "expect": {
+        "status": 200,
+        "json_by_impl": {
+          "fastify": {
+            "data": "[00:01.00]parity",
+            "message": "歌词获取成功"
+          },
+          "axum": {
+            "data": "[00:01.00]parity",
+            "message": "获取歌词成功"
+          }
+        }
+      }
+    },
+    {
+      "id": "media_cover_ok",
+      "method": "GET",
+      "path": "/clx/media/1/music.jpg",
+      "given": {
+        "db": "unused",
+        "assets": {
+          "files": [
+            { "path": "1/music.jpg", "bytes": [255, 216, 255, 0, 112, 97, 114] }
+          ]
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body_equals_asset": "1/music.jpg"
+      }
+    },
+    {
+      "id": "media_cover_missing",
+      "method": "GET",
+      "path": "/clx/media/1/music.jpg",
+      "given": { "db": "unused", "assets": "empty" },
+      "expect": {
+        "status": 404,
+        "content_type_not_includes": "image/jpeg"
+      }
+    }
+  ]
+}
