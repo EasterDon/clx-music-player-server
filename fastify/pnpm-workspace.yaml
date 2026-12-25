@@ -1,2 +1,3 @@
 minimumReleaseAgeExclude:
   - fastify@5.12.0
+  - tar@8.2.1
