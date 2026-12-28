@@ -45,7 +45,7 @@ export async function createApp(
       fastify.log.error(err);
     }
 
-    void reply.status(statusCode).send({
+    return reply.status(statusCode).send({
       error: message,
     });
   });
